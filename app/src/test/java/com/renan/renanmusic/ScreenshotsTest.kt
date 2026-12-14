@@ -93,7 +93,7 @@ class ScreenshotsTest {
     @Test fun onboarding() {
         rule.setContent {
             Box(Modifier.fillMaxSize().background(Ink)) {
-                Onboarding(hasListener = false, onListener = {}, onAppInfo = {})
+                Onboarding(wanted = false, granted = false, onEnable = {}, onDisable = {}, onAppInfo = {})
                 VersionTag(Modifier.align(Alignment.BottomEnd))
             }
         }

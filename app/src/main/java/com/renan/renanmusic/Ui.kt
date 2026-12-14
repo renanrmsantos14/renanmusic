@@ -857,11 +857,18 @@ private fun DrawScope.skipIcon(c: Color, flip: Boolean) {
 
 @Composable
 fun Onboarding(
-    hasListener: Boolean,
-    onListener: () -> Unit,
+    wanted: Boolean,
+    granted: Boolean,
+    onEnable: () -> Unit,
+    onDisable: () -> Unit,
     onAppInfo: () -> Unit,
 ) {
     val hair = Paper.copy(alpha = 0.12f)
+    val body = when {
+        wanted -> "Falta liberar o RenanMusic na lista que abriu nas Configurações. Nenhuma notificação é lida."
+        granted -> "Ainda ligado nas Configurações. Toque em Desligar e remova o RenanMusic da lista."
+        else -> "Desligado. Ligue só quando for usar: lê a música e controla o player. Nenhuma notificação é lida."
+    }
     Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 32.dp, vertical = 28.dp), verticalArrangement = Arrangement.Bottom) {
         Meta("VISUALIZADOR")
         Spacer(Modifier.height(10.dp))
@@ -870,8 +877,27 @@ fun Onboarding(
         BasicText("A capa do que está tocando, em tela cheia.", style = TextStyle(Muted, 16.sp, fontFamily = Sans, lineHeight = 24.sp))
         Spacer(Modifier.height(48.dp))
         Box(Modifier.fillMaxWidth().height(1.dp).background(hair))
-        Step("01", "Acesso à mídia", "Lê a música e controla o player. Nenhuma notificação é lida.", hasListener, onListener)
-        if (!hasListener) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), verticalAlignment = Alignment.Top) {
+            BasicText("01", modifier = Modifier.width(44.dp), style = TextStyle(Muted, 12.sp, fontFamily = Mono, lineHeight = 22.sp))
+            Column(Modifier.weight(1f)) {
+                BasicText("Acesso à mídia", style = TextStyle(Paper, 17.sp, FontWeight.Medium, fontFamily = Sans, lineHeight = 22.sp))
+                Spacer(Modifier.height(4.dp))
+                BasicText(body, style = TextStyle(Muted, 13.sp, fontFamily = Sans, lineHeight = 19.sp))
+                Spacer(Modifier.height(10.dp))
+                BasicText(BANK_WARNING, style = TextStyle(Muted, 12.sp, fontFamily = Sans, lineHeight = 18.sp))
+                Spacer(Modifier.height(16.dp))
+                if (!wanted) Button("Ativar", onEnable) else Button("Permitir", onEnable)
+                if (wanted || granted) {
+                    Spacer(Modifier.height(14.dp))
+                    BasicText(
+                        if (wanted) "Agora não" else "Desligar",
+                        modifier = Modifier.clickable(onClick = onDisable),
+                        style = TextStyle(Paper, 13.sp, FontWeight.Medium, fontFamily = Sans),
+                    )
+                }
+            }
+        }
+        if (wanted && !granted) {
             BasicText(
                 "Bloqueado? Info do app → ⋮ → Permitir configurações restritas.",
                 modifier = Modifier.padding(start = 44.dp, bottom = 20.dp).clickable(onClick = onAppInfo),
@@ -882,21 +908,16 @@ fun Onboarding(
     }
 }
 
+private const val BANK_WARNING = "Bancos como o Itaú podem bloquear o celular enquanto o acesso estiver ligado."
+
+/** Estado discreto no canto: acesso ligado e atalho para desligar (abre a tela de acesso a notificações). */
 @Composable
-private fun Step(n: String, title: String, body: String, done: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 20.dp), verticalAlignment = Alignment.Top) {
-        BasicText(n, modifier = Modifier.width(44.dp), style = TextStyle(Muted, 12.sp, fontFamily = Mono, lineHeight = 22.sp))
-        Column(Modifier.weight(1f)) {
-            BasicText(title, style = TextStyle(if (done) Muted else Paper, 17.sp, FontWeight.Medium, fontFamily = Sans, lineHeight = 22.sp))
-            Spacer(Modifier.height(4.dp))
-            BasicText(body, style = TextStyle(Muted, 13.sp, fontFamily = Sans, lineHeight = 19.sp))
-            if (!done) {
-                Spacer(Modifier.height(16.dp))
-                Button("Permitir", onClick)
-            }
-        }
-        if (done) BasicText("ok", style = TextStyle(Muted, 12.sp, fontFamily = Mono, letterSpacing = 1.sp, lineHeight = 22.sp))
-    }
+fun MediaAccessTag(onDisable: () -> Unit, modifier: Modifier) {
+    BasicText(
+        "ACESSO À MÍDIA LIGADO · DESLIGAR",
+        modifier = modifier.navigationBarsPadding().clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDisable).padding(8.dp),
+        style = TextStyle(Paper.copy(alpha = 0.3f), 9.sp, fontFamily = Mono),
+    )
 }
 
 @Composable
