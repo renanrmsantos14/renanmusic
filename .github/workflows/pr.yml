@@ -1,4 +1,4 @@
-# Verificação de PR: compila e roda os testes leves. Não assina nem publica nada.
+# Verificação de PR (o Android SDK já vem no runner ubuntu-latest): compila e roda os testes leves. Não assina nem publica nada.
 # O Gradle incrementa version.properties a cada assemble; aqui isso fica só no runner (nada é commitado).
 name: PR
 
@@ -24,8 +24,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-
-      - uses: android-actions/setup-android@v3
 
       - uses: gradle/actions/setup-gradle@v4
 
