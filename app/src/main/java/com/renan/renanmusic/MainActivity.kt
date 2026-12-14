@@ -61,30 +61,44 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Root(player: Player, spectrum: Spectrum) {
     val ctx = LocalContext.current
-    var hasListener by remember { mutableStateOf(listenerEnabled(ctx)) }
+    // A função de mídia nasce desligada: o app abre sem pedir nada e só vai às Configurações quando o usuário tocar em "Ativar".
+    var wanted by remember { mutableStateOf(MediaAccess.enabled(ctx)) }
+    var granted by remember { mutableStateOf(listenerEnabled(ctx)) }
+    val active = wanted && granted
 
-    // Reconfere permissões ao voltar das Configurações.
+    // Reconfere o acesso ao voltar das Configurações.
     LifecycleResumeEffect(Unit) {
-        hasListener = listenerEnabled(ctx)
+        granted = listenerEnabled(ctx)
         onPauseOrDispose { }
     }
-    // Só escuta mídia e áudio com o app em primeiro plano: zero custo em segundo plano.
-    LifecycleResumeEffect(hasListener) {
-        if (hasListener) player.start()
+    // Só escuta mídia e áudio com a função ligada e o app em primeiro plano: zero custo em segundo plano.
+    LifecycleResumeEffect(active) {
+        if (active) player.start()
         onPauseOrDispose { player.stop(); spectrum.stop() }
     }
+    val openListener = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
 
     // Procura versão nova ao abrir (no máximo a cada 6 h) e já deixa o APK baixado.
     LaunchedEffect(Unit) { Updater.check(ctx) }
     val update by Updater.state.collectAsStateWithLifecycle()
 
     Box(Modifier.fillMaxSize().background(Ink)) {
-        if (hasListener) {
+        if (active) {
             PlayerScreen(player, spectrum)
+            MediaAccessTag(
+                onDisable = { wanted = false; MediaAccess.set(ctx, false); openListener() },
+                modifier = Modifier.align(Alignment.BottomStart),
+            )
         } else {
             Onboarding(
-                hasListener = hasListener,
-                onListener = { ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) },
+                wanted = wanted,
+                granted = granted,
+                onEnable = {
+                    wanted = true
+                    MediaAccess.set(ctx, true)
+                    if (!granted) openListener()
+                },
+                onDisable = { wanted = false; MediaAccess.set(ctx, false); if (granted) openListener() },
                 onAppInfo = {
                     ctx.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:${ctx.packageName}")))
                 },

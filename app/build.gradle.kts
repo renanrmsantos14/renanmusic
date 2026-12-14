@@ -28,6 +28,10 @@ val keystorePassword = System.getenv("RM_KEYSTORE_PASSWORD")
     ?: File(home, "renanmusic-release.properties").takeIf { it.exists() }
         ?.let { f -> Properties().apply { f.inputStream().use { load(it) } }.getProperty("storePassword") }
 val hasReleaseKey = keystoreFile.exists() && keystorePassword != null
+// Nunca gera release com a chave de debug: falha em vez de cair no fallback.
+if (!hasReleaseKey && gradle.startParameter.taskNames.any { it.contains("Release", true) }) {
+    throw GradleException("Chave de release ausente (RM_KEYSTORE/RM_KEYSTORE_PASSWORD): recuso assinar com a chave de debug.")
+}
 
 android {
     namespace = "com.renan.renanmusic"
